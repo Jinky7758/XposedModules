@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:label="电影侠插播广告跳过 (API102)">
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
+        <meta-data
+            android:name="xposeddescription"
+            android:value="自动跳过电影侠播放途中的插播广告（libxposed API 102）" />
+        <meta-data
+            android:name="xposedminversion"
+            android:value="102" />
+    </application>
+
+</manifest>

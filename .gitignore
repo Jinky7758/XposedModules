@@ -1,0 +1,35 @@
+# ===== Gradle =====
+.gradle/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+*.zip.part
+*.lck
+
+# ===== IDE =====
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+
+# ===== 本地配置（含本机路径，不入库）=====
+local.properties
+
+# ===== 系统 / 编辑器 =====
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# ===== 日志与临时文件 =====
+*.log
+logcat*.txt
+*.tmp
+*.bak
+_backup_*/
+
+# ===== 说明 =====
+# libs/ 下的 libxposed AAR 与提取的 classes.jar 是编译必需依赖，必须入库，勿忽略。

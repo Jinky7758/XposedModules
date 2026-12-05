@@ -1,0 +1,17 @@
+[versions]
+# AGP 版本由本版本目录统一管理，使用新版本
+agp = "9.5.3"
+java = "17"
+# libxposed API 102 要求 minSdk 26
+minSdk = "26"
+compileSdk = "34"
+targetSdk = "34"
+buildTools = "36.0.0"
+libxposed = "102.0.0"
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+
+# 说明：
+# - libxposed API 用项目 libs/ 下的本地 AAR（离线可用），compileOnly，运行时由 LSPosed 提供
+# - 公共层模块是 java-library（Gradle 内置插件），无需 AGP
