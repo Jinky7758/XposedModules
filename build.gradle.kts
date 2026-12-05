@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.compile.JavaCompile
+
 plugins {
     alias(libs.plugins.android.application) apply false
 }
@@ -14,6 +16,11 @@ allprojects {
 
 // 公共 Java 模块统一 Java 版本（AGP 业务模块各自在自己的 build.gradle.kts 配置）
 subprojects {
+    // Windows 下 javac 默认用 GBK，源码含中文注释会编译失败，统一 UTF-8
+    tasks.withType<JavaCompile>().configureEach {
+        options.encoding = "UTF-8"
+    }
+
     plugins.withId("java-library") {
         extensions.configure<JavaPluginExtension> {
             sourceCompatibility = JavaVersion.toVersion(libs.versions.java.get())

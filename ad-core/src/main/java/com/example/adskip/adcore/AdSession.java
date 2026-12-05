@@ -9,6 +9,9 @@ import com.example.adskip.common.Views;
 /**
  * 一次广告检测/跳过的会话：绑定当前 Activity，负责识别广告与执行跳过。
  * 具体 App 的差异全部通过 AdConfig 注入，本类逻辑通用。
+ *
+ * <p>适用于「广告是覆盖层 View、可通过隐藏 + seekTo 跳过」的场景。
+ * 对于「广告由特定方法启动」的场景（如电影侠的 Emv），应在模块入口直接 hook 该方法拦截。</p>
  */
 public final class AdSession {
 
@@ -50,26 +53,12 @@ public final class AdSession {
         return true;
     }
 
-    /** 在 View 树里定位播放器并 seekTo 跳过 */
+    /** 在 View 树里定位播放器并 seekTo 跳过（DKPlayer: BaseVideoView.mMediaPlayer） */
     private void skipPlayer(View decor) {
         View playerView = Views.findByClass(decor, config.playerViewClass());
         if (playerView == null) return;
-
-        // 播放器实例可能在 View 的某个混淆字段里，遍历常见候选字段名
-        String[] candidates = {"Ejd", "jZd", "NfS", "Of6", "Qjq", "Drb",
-                "player", "mPlayer", "videoPlayer", "exoPlayer"};
-        Object player = null;
-        for (String name : candidates) {
-            Object p = Reflects.field(playerView, name);
-            if (p == null) continue;
-            String cn = p.getClass().getName().toLowerCase();
-            if (cn.contains("player") || cn.contains("exo") || cn.contains("ijk") || cn.contains("dkplayer")) {
-                player = p;
-                break;
-            }
-        }
-        if (player == null) player = playerView; // 退而求其次：直接操作 View 本身
-
+        Object player = Reflects.field(playerView, "mMediaPlayer");
+        if (player == null) return;
         Object pos = Reflects.call(player, "getCurrentPosition");
         if (pos instanceof Number) {
             long cur = ((Number) pos).longValue();

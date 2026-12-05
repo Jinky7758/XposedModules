@@ -74,6 +74,31 @@ public final class Reflects {
         return types;
     }
 
+    /** dump 对象的全部字段（含父类链）：字段名=声明类型{值类型} */
+    public static String dumpFields(Object obj) {
+        if (obj == null) return "(null)";
+        StringBuilder sb = new StringBuilder();
+        Class<?> cls = obj.getClass();
+        int depth = 0;
+        while (cls != null && cls != Object.class && depth < 6) {
+            sb.append("[").append(cls.getSimpleName()).append("] ");
+            for (Field f : cls.getDeclaredFields()) {
+                try {
+                    f.setAccessible(true);
+                    Object val = f.get(obj);
+                    String vt = val == null ? "null" : val.getClass().getSimpleName();
+                    sb.append(f.getName()).append(":").append(f.getType().getSimpleName())
+                      .append("{").append(vt).append("} ");
+                } catch (Throwable t) {
+                    sb.append(f.getName()).append(":<?> ");
+                }
+            }
+            cls = cls.getSuperclass();
+            depth++;
+        }
+        return sb.toString();
+    }
+
     private static Class<?>[] refTypes(Object[] args) {
         Class<?>[] types = new Class<?>[args.length];
         for (int i = 0; i < args.length; i++) {

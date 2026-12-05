@@ -58,6 +58,21 @@ export GRADLE_USER_HOME="D:/repository/g_repository"
 
 产物：`adskip-moviexia/build/outputs/apk/debug/adskip-moviexia-debug.apk`
 
+**AGP 9 不再自动签名**，直接安装会报「安装包已损坏」，必须手动签名：
+
+```bash
+"/d/repository/Android/Sdk/build-tools/36.0.0/apksigner.bat" sign \
+  --ks "/c/Users/AHS/.android/debug.keystore" \
+  --ks-pass pass:android --key-pass pass:android \
+  --ks-key-alias androiddebugkey <apk>
+```
+
+安装（adb 偶发 Incremental Install 卡住时用 `-r -t -d`）：
+
+```bash
+adb install -r -t -d <apk>
+```
+
 ## 如何新增一个模块的业务（例如给 XX 视频去广告）
 
 1. **settings.gradle.kts** 加一行 `include(":adskip-xxx")`
@@ -69,14 +84,32 @@ export GRADLE_USER_HOME="D:/repository/g_repository"
 
 公共层代码（反射、View 扫描、轮询、Hook 适配、日志）**零改动**。
 
+## 电影侠广告机制（运行时实测结论）
+
+电影侠 APK **加了壳**（真实代码在 `lib4f77281929c38f77.so` 脱壳后的 dex 里，静态反编译只能看到 6 个壳类）。经 hook `Log.e` 抓调用栈定位：
+
+```
+E/TTTT: screen start | 30
+  ← VodDetailActivity.Emv()          # 广告启动方法（混淆名，public final void，无参）
+  ← VodDetailActivity.dispatchTouchEvent()   # 由触摸事件触发
+```
+
+关键实测事实：
+- 广告期间 **URL 始终是同一个正片 m3u8**（不切换播放源）
+- `XuAdStartView` 全程 **GONE**（只是倒计时 UI，不是广告本身）
+- `VodAd` 控制器全程 **null**（不参与）
+
+所以广告不走「隐藏 View + seekTo」那条路，而是由 `Emv()` 方法启动。**拦截方案**：hook framework 层 `Activity.dispatchTouchEvent`，首次进入播放页（加固类已加载）时动态 hook `Emv()` 并拦截执行。实测 `screen start` 从每轮多次降为 0 次。
+
+由于加固类在 `onPackageLoaded` 时尚未加载（ClassNotFoundException），不能直接 hook，必须借助 framework 类做延迟 hook。
+
 ## 迁移说明：从 API 82 到 libxposed 102
 
 - 旧的 `IXposedHookLoadPackage` + `XC_MethodHook` + `xposed_init` 已全部废弃
 - 新入口继承 `XposedModule`，用 `hook(method).intercept(chain -> {...})`
 - `xposedminversion` 改为 102，声明改为 `META-INF/xposed/*`
-- 旧版可工作 APK 与源码备份在 `_backup_20261205/`
 
 ## 备注
 
-- `movie_base.apk` 与 `logcat_*.txt` 是原有分析资料，未改动
-- 手机 adb 连接恢复后，可用日志标签 `AdSkipMovieXia` 观察模块运行情况
+- 日志标签 `AdSkipMovieXia`，LSPosed 日志会带 `(包名)[模块名,标签,...]` 前缀
+- 清除广告源码里的临时诊断日志后，AdSession 保留为通用能力供后续「View 覆盖型广告」模块复用
