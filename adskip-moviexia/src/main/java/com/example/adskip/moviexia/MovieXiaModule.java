@@ -7,6 +7,7 @@ import com.example.adskip.xposed.BaseModule;
 
 import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.libxposed.api.XposedInterface.Chain;
 import io.github.libxposed.api.XposedInterface.Hooker;
@@ -15,14 +16,16 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam;
 /**
  * 电影侠插播广告拦截模块（libxposed API 102）。
  *
- * <p>广告机制（运行时调用栈实测）：本 App 加了壳，真实代码在 so 脱壳后的 dex 里，
- * 广告由 VodDetailActivity.Emv() 启动，并由触摸事件（dispatchTouchEvent）触发。
- * onPackageLoaded 时加固类尚未加载，因此先 hook framework 层的 dispatchTouchEvent，
- * 在首次进入播放页（类已加载）时动态 hook Emv 并拦截执行。</p>
+ * <p>广告机制（运行时调用栈实测）：本 App 加了壳，真实代码在 so 脱壳后的 dex 里。
+ * 已观测到三条广告启动路径：VodDetailActivity.Emv()、XuVodDanmakuView.XW2()、
+ * XuAdStartView.onPlayerStateChanged(int)。最后一条栈中直接出现 adStart adParamsNormal，
+ * 是 PG 插播广告最可靠的触发点。onPackageLoaded 时加固类尚未加载，因此先 hook framework
+ * 层的 onResume / dispatchTouchEvent，在首次进入播放页（类已加载）时动态安装拦截。</p>
  */
 public final class MovieXiaModule extends BaseModule {
 
     private final AtomicBoolean emvHooked = new AtomicBoolean(false);
+    private final AtomicInteger adStateLogCount = new AtomicInteger();
 
     @Override
     protected String getTargetPackage() {
@@ -153,6 +156,41 @@ public final class MovieXiaModule extends BaseModule {
             info("XW2(15秒广告) hook 数: " + n);
         } catch (Throwable t) {
             error("XW2 hook 失败: " + t.getMessage(), t);
+        }
+
+        // 3. PG 插播广告：XuAdStartView.onPlayerStateChanged(int)
+        // 调用栈实测：adStart adParamsNormal 就是在这个方法里打出来的。
+        // 这个类是广告组件，直接吞掉它的播放状态回调即可阻止广告启动。
+        try {
+            ClassLoader cl = vodCls.getClassLoader();
+            Class<?> adStartCls = Class.forName(
+                    "com.salmon.film.video.widget.component.XuAdStartView", false, cl);
+            StringBuilder methods = new StringBuilder();
+            for (Method m : adStartCls.getDeclaredMethods()) {
+                methods.append(m.getName()).append(' ');
+            }
+            info("XuAdStartView 方法: " + methods);
+
+            int n = 0;
+            for (final Method m : adStartCls.getDeclaredMethods()) {
+                if ("onPlayerStateChanged".equals(m.getName())) {
+                    hookMethod(m).intercept(new Hooker() {
+                        @Override
+                        public Object intercept(Chain c) throws Throwable {
+                            java.util.List<Object> args = c.getArgs();
+                            Object state = args.isEmpty() ? "?" : args.get(0);
+                            if (adStateLogCount.getAndIncrement() < 20) {
+                                info("XuAdStartView.onPlayerStateChanged state=" + state + "（已拦截）");
+                            }
+                            return defaultValue(m.getReturnType());
+                        }
+                    });
+                    n++;
+                }
+            }
+            info("XuAdStartView.onPlayerStateChanged hook 数: " + n);
+        } catch (Throwable t) {
+            error("XuAdStartView hook 失败: " + t.getMessage(), t);
         }
     }
 
