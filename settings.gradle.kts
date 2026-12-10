@@ -23,4 +23,5 @@ include(":ad-core")         // 广告跳过抽象框架（Detector / Skipper 接
 
 // ===== 业务模块层（application，每个是一个独立的 Xposed 模块 APK）=====
 include(":adskip-moviexia") // 电影侠插播广告跳过
+include(":v2vpn-enhance")   // V2VPN 优化增强（API 102）
 // 后续新增模块：include(":adskip-xxx")
