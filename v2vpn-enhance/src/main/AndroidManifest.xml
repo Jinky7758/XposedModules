@@ -12,7 +12,7 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="V2VPN 优化增强：去广告、无限高速流量、精简界面、优化文本、应用列表加载状态、白名单仅断开可设、折叠启用/禁用项" />
+            android:value="V2VPN 优化增强：去广告、高速流量真实显示、精简界面、优化文本、应用列表加载状态、白名单仅断开可设、折叠启用/禁用项" />
         <meta-data
             android:name="xposedminversion"
             android:value="102" />

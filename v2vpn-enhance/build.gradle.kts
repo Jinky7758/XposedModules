@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.adskip.v2vpn"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 6
-        versionName = "2.1.3"
+        versionCode = 7
+        versionName = "2.1.4"
     }
 
     compileOptions {

@@ -40,7 +40,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageLoadedParam;
 /**
  * V2VPN 优化增强模块（libxposed API 102）。
  *
- * <p>功能与参考项目 VXVPN 保持一致：去广告、无限高速流量、精简界面、优化文本、
+ * <p>功能：去广告、高速流量按服务端真实值显示、精简界面、优化文本、
  * 应用列表加载状态、白名单仅断开可设、启用/禁用较少的一方置顶。</p>
  *
  * <p>目标 App 大部分业务类被 R8 混淆，因此用 DexKit 按字符串/字段/签名定位；
@@ -311,8 +311,6 @@ public class V2vpnEnhanceModule extends BaseModule {
     private static String text(String key) {
         boolean zh = Locale.getDefault().getLanguage().startsWith("zh");
         switch (key) {
-            case "remain_summary":
-                return zh ? "高速节点\n无限流量" : "High-speed Node\nUnlimited traffic";
             case "free_tag":
                 return zh ? "免费" : "Free";
             case "snackbar_disconnect_before_turn_switch":
@@ -407,14 +405,7 @@ public class V2vpnEnhanceModule extends BaseModule {
             log("去广告 Hook 已注册: " + adGate);
         }
 
-        // ===== 2. 无限高速流量：剩余流量 getter 返回 -1 =====
-        Method trafficGetter = matchMethod(
-                m -> m.addUsingField(FieldMatcher.create().name("remainTrafficBytes_")).returnType(long.class),
-                () -> declaredMethod(Class.forName("ji3", false, cl), "v"));
-        if (trafficGetter != null) {
-            replace(trafficGetter, chain -> -1L);
-            log("无限流量 Hook 已注册: " + trafficGetter);
-        }
+        // ===== 2. 高速流量按服务端真实值显示（不做无限流量伪造）=====
 
         // ===== 3. 精简界面 + MainActivity 初始化 =====
         Class<?> mainAct = Class.forName(TARGET + ".MainActivity", false, cl);
@@ -435,8 +426,7 @@ public class V2vpnEnhanceModule extends BaseModule {
                 () -> firstMethod(homeFrag, "U", 1));
         if (updateTraffic != null) {
             after(updateTraffic, chain -> {
-                setText("remain_traffic", "∞");
-                setText("remain_summary", text("remain_summary"));
+                // 流量数值与文案保持 App 原生显示（真实剩余高速流量），不伪造 ∞
                 View adsText = view("ads_text");
                 if (adsText != null) adsText.setVisibility(View.GONE);
                 View freeTag = view("free_tag");
